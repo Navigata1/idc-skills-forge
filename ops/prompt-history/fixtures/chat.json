@@ -1,0 +1,6 @@
+{"messages": [
+ {"id": "cmsg_A", "thread_id": "cmsg_A", "created_at": "2026-01-01T10:00:00Z", "author": "user", "author_id": "user_1", "author_name": "Builder", "body": "Start thread A: design the thing."},
+ {"id": "cmsg_ack", "thread_id": "cmsg_ack", "created_at": "2026-01-01T10:00:05Z", "author": "agent", "body": "Starting on it."},
+ {"id": "cmsg_B", "thread_id": "cmsg_B", "created_at": "2026-01-01T10:05:00Z", "author": "user", "author_id": "user_1", "author_name": "Builder", "body": "Here are the video links for thread A."},
+ {"id": "cmsg_route", "thread_id": "cmsg_route", "created_at": "2026-01-01T10:05:02Z", "author": "agent", "body": "{\"kind\":\"message_routed\",\"thread_root_id\":\"cmsg_A\",\"message_ids\":[\"cmsg_B\"],\"text\":\"Routed to a thread.\"}"}
+]}
