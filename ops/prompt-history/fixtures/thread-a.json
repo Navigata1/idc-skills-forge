@@ -1,0 +1,5 @@
+{"thread_id": "cmsg_A", "messages": [
+ {"id": "cmsg_A", "thread_id": "cmsg_A", "created_at": "2026-01-01T10:00:00Z", "author": "user", "author_id": "user_1", "author_name": "Builder", "body": "Start thread A: design the thing."},
+ {"id": "cmsg_status", "thread_id": "cmsg_A", "created_at": "2026-01-01T10:01:00Z", "author": "agent", "body": "{\"kind\":\"status\",\"text\":\"...\"}"},
+ {"id": "cmsg_C", "thread_id": "cmsg_A", "created_at": "2026-01-01T11:00:00Z", "author": "user", "author_id": "user_1", "author_name": "Builder", "body": "Now do the design pass."}
+]}
