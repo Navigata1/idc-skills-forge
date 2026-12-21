@@ -13,7 +13,7 @@ The verify-side island of the ICM cluster. A [`folder-workspace`](../folder-work
 - **Blind spot**: a live room or context file exists in the tree that the map never mentions. An agent will never route to it; the work there is orphaned.
 - **Stale route**: a routing row points at a file that moved. Same as a broken claim, but hides inside the table.
 - **Schema drift**: a `schema.md` or naming-convention doc mandates a name the actual files stopped using, or the files adopted a name the schema never blessed. This is the most common decay: reconcile schema-to-files the moment you see it. Update one to match the other, never leave both drifting on.
-- **Duplicate home**: the same fact, or a hand-maintained second entry file (a `CLAUDE.md` and an `AGENTS.md` both editing the map), lives in two places and the copies have diverged. One home per fact; a link beats a copy, so pick the home, make the other a pointer.
+- **Duplicate home**: the same fact, or a hand-maintained second entry file (`CLAUDE.md`, `GEMINI.md`, and `AGENTS.md` all editing the map), lives in two places and the copies have diverged. One home per fact; a link beats a copy, so keep the map in `AGENTS.md` and native pointers (`@AGENTS.md` in `CLAUDE.md`, `@./AGENTS.md` in `GEMINI.md`, or one-line `"Read AGENTS.md and follow it."` elsewhere).
 
 ## Audit
 
@@ -23,7 +23,7 @@ Run the bundled [scripts/audit.sh](scripts/audit.sh) against the workspace (it r
 <this-skill-dir>/scripts/audit.sh <workspace-dir>
 ```
 
-It strips URLs from the map, extracts every relative path the map references and checks each exists, then lists every `rooms/**/CONTEXT.md` and every top-level `*.md` (other than the map files and `README.md`) the map never mentions. It reports two lists: **broken claims** (mapped paths missing from the tree) and **blind spots** (tree paths missing from the map, matched by exact token, never substring, so a sibling name like `rooms/api` vs `rooms/api-gateway` can't hide a real gap). Trailing sentence punctuation is stripped, so a path at the end of a prose sentence (`…at rooms/api/CONTEXT.md.`) is not mis-read as a missing file. The same missing path referenced from several map locations is reported once per reference by design, so each stale reference is individually fixable; expect duplicates, not two separate defects. A clean audit prints neither and exits 0, meaning no path-token mismatch was found, not that the map is correct; any drift exits 1.
+It reads `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md`, strips URLs from the map, extracts every relative path and standalone native `@`-include pointer (`@AGENTS.md`, `@./AGENTS.md`) the map references and checks each exists, then lists every `rooms/**/CONTEXT.md` and every top-level `*.md` (other than `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `README.md`) the map never mentions. It reports two lists: **broken claims** (mapped paths or `@`-pointer targets missing from the tree) and **blind spots** (tree paths missing from the map, matched by exact token, never substring, so a sibling name like `rooms/api` vs `rooms/api-gateway` can't hide a real gap). Trailing sentence punctuation is stripped, so a path at the end of a prose sentence (`…at rooms/api/CONTEXT.md.`) is not mis-read as a missing file. The same missing path referenced from several map locations is reported once per reference by design, so each stale reference is individually fixable; expect duplicates, not two separate defects. A clean audit prints neither and exits 0, meaning no path-token mismatch was found, not that the map is correct; any drift exits 1.
 
 The script is a *heuristic*: it catches path-level drift, not semantic drift (a room whose `Process` no longer matches how you actually work), and its path extraction assumes the [`folder-workspace`](../folder-workspace/SKILL.md) naming convention (no spaces in a path segment). A path containing a space is outside what it can parse, so rather than shred it into garbage tokens the script detects it and emits a distinct **WARNING** (skipped, judge by hand) instead of a false broken/blind finding. State that: the script is the enforced part; judging whether a room's *content* is still true is the advisory part, and it is yours.
 
@@ -32,11 +32,13 @@ The script is a *heuristic*: it catches path-level drift, not semantic drift (a 
 The script is the enforced half; the walk test is the advisory half, yours to run by hand. Walk the workspace cold, as an agent with no memory:
 
 1. **Open the root**: does the entry file plus at most two more reads answer *where am I* and *where do I go next*?
-2. **Pick any room or stage**: does its CONTEXT name exact input paths, the job, the output, and the one human check?
+2. **Pick any room or stage**: does its CONTEXT name exact input paths, the job, the output, and one check (human edit surface, or lightweight `check.md` gate truthfully labeled advisory vs script-enforced)?
 3. **Read status from the tree**: can you state pipeline status purely by scanning the `output/` folders, or is a hand-maintained status file lying about what actually exists?
 4. **Check the routing files**: is any of them carrying content payload where a pointer belongs?
 5. **Check for divergence**: is any fact stored in two homes that can drift apart?
 6. **Token check**: entry file plus one contract plus its inputs should land in roughly 2k to 8k tokens.
+
+For a **System map** (Form #5), also walk *"what is this?"* (reach a noun card and canonical source path in `<=2` hops) and *"what else moves?"* (cross-check `effects/` against `git grep` or tests).
 
 A path-clean audit (exit 0) can still fail the walk. The script proves no path-token mismatch; the walk is where semantic drift surfaces, and semantic drift is the judgment call the script cannot make for you.
 
