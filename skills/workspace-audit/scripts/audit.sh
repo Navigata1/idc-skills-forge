@@ -9,16 +9,23 @@ DIR="${1:?usage: audit.sh <workspace-dir>}"
 [ -d "$DIR" ] || { echo "audit: no such dir: $DIR" >&2; exit 2; }
 
 MAPFILES=()
-for f in "$DIR/AGENTS.md" "$DIR/CLAUDE.md"; do [ -f "$f" ] && MAPFILES+=("$f"); done
-[ "${#MAPFILES[@]}" -gt 0 ] || { echo "audit: no map (AGENTS.md / CLAUDE.md) in $DIR" >&2; exit 2; }
+for f in "$DIR/AGENTS.md" "$DIR/CLAUDE.md" "$DIR/GEMINI.md"; do [ -f "$f" ] && MAPFILES+=("$f"); done
+[ "${#MAPFILES[@]}" -gt 0 ] || { echo "audit: no map (AGENTS.md / CLAUDE.md / GEMINI.md) in $DIR" >&2; exit 2; }
 
-# Concatenate the map with URLs stripped, so a source URL is never mis-read as a path.
-map_text="$(cat "${MAPFILES[@]}" | sed -E 's~https?://[^ )]+~~g')"
+# Concatenate the map with URLs stripped, guaranteeing a newline between files
+# so pointer files lacking a trailing newline cannot concatenate onto one line.
+map_text="$(for f in "${MAPFILES[@]}"; do cat "$f"; printf '\n'; done | sed -E 's~https?://[^ )]+~~g')"
 
-# ---- Path-like tokens the map references, extracted once as an exact-match index ----
-ref_tokens="$(printf '%s\n' "$map_text" \
-  | grep -oE '[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+/?' \
-  | grep -vE '<|>|\*' | sed -E 's#/$##; s#[.,;:)]+$##' | sort -u || true)"
+# ---- Path-like tokens and native @-include pointers (@AGENTS.md, @./AGENTS.md) ----
+ref_tokens="$({
+  printf '%s\n' "$map_text" \
+    | grep -oE '[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+/?' \
+    | grep -vE '<|>|\*' \
+    | sed -E 's#^\./##; s#/$##; s#[.,;:)]+$##' || true
+  printf '%s\n' "$map_text" \
+    | grep -oE '^[[:space:]]*@(\./)?[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*\.md[[:space:]]*$' \
+    | sed -E 's#^[[:space:]]*@(\./)?##; s#[[:space:]]*$##' || true
+} | sed '/^$/d' | sort -u || true)"
 
 # ---- Space-in-path detection: a path segment with a space is outside the no-spaces
 # convention this tool parses; the regex would shred it into garbage tokens. Surface it
@@ -29,7 +36,7 @@ spaced_paths="$(printf '%s\n' "$map_text" \
 # The shredded fragments these spaced paths leak into the index, kept out of broken claims.
 # Trimmed the same way as ref_tokens so an excluded fragment matches its trimmed token.
 excluded="$(printf '%s\n' "$spaced_paths" \
-  | grep -oE '[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+/?' | sed -E 's#/$##; s#[.,;:)]+$##' | sort -u || true)"
+  | grep -oE '[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+/?' | sed -E 's#^\./##; s#/$##; s#[.,;:)]+$##' | sort -u || true)"
 is_excluded() { [ -n "$1" ] && grep -qxF "$1" <<< "$excluded"; }
 warned=()
 while IFS= read -r sp; do [ -n "$sp" ] && warned+=("$sp"); done <<< "$spaced_paths"
@@ -61,7 +68,7 @@ fi
 while IFS= read -r md; do
   [ -n "$md" ] || continue
   base="$(basename "$md")"
-  case "$base" in AGENTS.md|CLAUDE.md|README.md) continue ;; esac
+  case "$base" in AGENTS.md|CLAUDE.md|GEMINI.md|README.md) continue ;; esac
   printf '%s' "$map_text" | grep -qF "$base" || blind+=("$base")
 done < <(find "$DIR" -maxdepth 1 -name '*.md' -type f 2>/dev/null | sort || true)
 
